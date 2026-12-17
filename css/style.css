@@ -1798,6 +1798,7 @@ form,
 .cases a {
   flex-direction: row;
   align-items: center;
+  text-align: center;
   gap: 7%;
   font-size: 15px;
 }
