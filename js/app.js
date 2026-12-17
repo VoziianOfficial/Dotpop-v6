@@ -2,31 +2,52 @@ const c = window.site,
   $ = (s, e = document) => e.querySelector(s),
   all = (s, e = document) => [...e.querySelectorAll(s)],
   home = !!$('#contact')
-document.title = (home ? '' : document.title + ' | ') + c.title
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character],
+)
 $('link[rel=icon]').href = c.favicon
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const currentService = document.body.dataset.service
 const serviceNames = Object.keys(c.services)
+const servicePaths = ['google.html', 'meta.html', 'creative.html']
+const legalPaths = ['privacy.html', 'terms.html', 'cookies.html']
+const defaultLabels = ['Google Ads', 'Meta Ads', 'Creative Lab', 'Privacy', 'Terms', 'Cookies']
+const configuredLabels = [...serviceNames, ...Object.keys(c.legal)]
+const replaceLabels = (text) => text.replace(/Google Ads|Meta Ads|Creative Lab|\bPrivacy\b|\bTerms\b|\bCookies\b/g,
+  (label) => configuredLabels[defaultLabels.indexOf(label)] ?? label,
+)
+document.title = (home ? '' : replaceLabels(document.title) + ' | ') + c.title
+// Меняем только текст и доступные подписи, сохраняя вложенные иконки и разметку.
+all('main,aside').forEach((root) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let node
+  while ((node = walker.nextNode())) node.textContent = replaceLabels(node.textContent)
+  all('[alt],[aria-label]', root).forEach((element) => {
+    for (const attribute of ['alt', 'aria-label']) {
+      if (element.hasAttribute(attribute)) element.setAttribute(attribute, replaceLabels(element.getAttribute(attribute)))
+    }
+  })
+})
 const brand =
-  '<a class="brand" href="' + c.links.Home + '"><img src="' + c.logo + '" alt=""><span data-name></span></a>'
+  '<a class="brand" href="' + escapeHTML(c.links.Home) + '"><img src="' + escapeHTML(c.logo) + '" alt=""><span data-name></span></a>'
 const links = (o) =>
   Object.entries(o)
-    .map(([k, v]) => '<a href="' + v + '">' + k + '</a>')
+    .map(([k, v]) => '<a href="' + escapeHTML(v) + '">' + escapeHTML(k) + '</a>')
     .join('')
 $('header').innerHTML = `<div class="bar">${brand}<nav id="navigation" aria-label="Main">${Object.entries(
   c.links,
 )
-  .slice(0, -1)
+  .filter(([k]) => k !== 'Contact')
   .map(([k, v]) =>
     k === 'Services'
-      ? `<div class="drop"><a href="${v}">Services</a><div>${links(c.services)}</div></div>`
-      : `<a href="${v}">${k}</a>`,
+      ? `<div class="drop"><a href="${escapeHTML(v)}">${escapeHTML(k)}</a><div>${links(c.services)}</div></div>`
+      : `<a href="${escapeHTML(v)}">${escapeHTML(k)}</a>`,
   )
   .join(
     '',
-  )}<div class="mobileart" aria-hidden="true"><img src="img/menu0.webp" decoding="async" alt=""><span>${c.footer}</span><img src="img/menu1.webp" decoding="async" alt=""></div></nav><a class="contact" href="${c.links.Contact}">Contact</a><button class="burger" aria-controls="navigation" aria-label="Open menu" aria-expanded="false"><i></i></button></div>`
+  )}<div class="mobileart" aria-hidden="true"><img src="img/menu0.webp" decoding="async" alt=""><span>${escapeHTML(c.footer)}</span><img src="img/menu1.webp" decoding="async" alt=""></div></nav><a class="contact" href="${escapeHTML(c.links.Contact)}">Contact</a><button class="burger" aria-controls="navigation" aria-label="Open menu" aria-expanded="false"><i></i></button></div>`
 $('footer').innerHTML =
-  `<div>${brand}<p>${c.footer}<br>${c.address}</p><a data-email></a></div><div>${links(c.links)}</div><div>${links(c.services)}${links(c.legal)}</div><small>© ${new Date().getFullYear()} ${c.company}. ${c.disclaimer}</small>`
+  `<div>${brand}<p>${escapeHTML(c.footer)}<br>${escapeHTML(c.address)}</p><a data-email></a></div><div>${links(c.links)}</div><div>${links(c.services)}${links(c.legal)}</div><small>© ${new Date().getFullYear()} ${escapeHTML(c.company)}. ${escapeHTML(c.disclaimer)}</small>`
 all('[data-name]').forEach((x) => (x.textContent = c.name))
 all('[data-company]').forEach((x) => (x.textContent = c.company + ' · ' + c.address))
 all('[data-email]').forEach((x) => {
@@ -69,12 +90,21 @@ document.addEventListener('keydown', (e) => {
   }
 })
 const urls = { ...c.legal, ...c.services }
-const paths = ['privacy.html', 'terms.html', 'cookies.html', 'google.html', 'meta.html', 'creative.html']
-all('main a[href]').forEach((a) => {
+const paths = [...legalPaths, ...servicePaths]
+const destinations = [...Object.values(c.legal), ...Object.values(c.services)]
+const navigationPaths = {
+  'index.html': c.links.Home,
+  'index.html#about': c.links.About,
+  'index.html#services': c.links.Services,
+  'index.html#team': c.links.Team,
+  'index.html#reviews': c.links.Reviews,
+  'index.html#pricing': c.links.Pricing,
+}
+all('main a[href],aside a[href]').forEach((a) => {
   const url = a.getAttribute('href')
   const idx = paths.indexOf(url)
-  if (idx >= 0) a.href = Object.values(urls)[idx] || url
-  if (url === 'index.html#services') a.href = c.links.Services
+  if (idx >= 0) a.href = destinations[idx] || url
+  if (navigationPaths[url]) a.href = navigationPaths[url]
   if (url === '#contact' || url === 'index.html#contact') {
     const dest = new URL(c.links.Contact, location.href)
     if (currentService !== undefined) {
@@ -102,16 +132,19 @@ document.addEventListener('click', (e) => {
   )
     return
   if (document.body.classList.contains('open')) menu(false)
-  if (a.origin !== location.origin || !a.pathname.endsWith('.html')) return
-  if (a.pathname === location.pathname || (home && a.pathname.endsWith('/index.html'))) {
+  if (a.origin !== location.origin || !['http:', 'https:'].includes(a.protocol)) return
+  if (
+    a.search === location.search &&
+    (a.pathname === location.pathname || (home && a.pathname.endsWith('/index.html')))
+  ) {
     const target = document.getElementById(a.hash.slice(1))
     if (target) {
       e.preventDefault()
-      history.pushState(null, '', a.hash)
+      history.pushState(null, '', a.href)
       target.scrollIntoView()
     } else if (!a.hash) {
       e.preventDefault()
-      history.pushState(null, '', location.pathname)
+      history.pushState(null, '', a.href)
       scrollTo(0, 0)
     }
     return
@@ -127,7 +160,10 @@ document.addEventListener('click', (e) => {
         ? a.hash.slice(1)
         : a.pathname.endsWith('/index.html')
           ? c.name
-          : Object.keys(urls).find((k) => a.pathname.endsWith('/' + urls[k])) || c.name
+          : Object.keys(urls).find((k) => {
+              const target = new URL(urls[k], location.href)
+              return a.origin === target.origin && a.pathname === target.pathname
+            }) || c.name
   $('.search-load span').textContent = label
   loader.hidden = false
   const hint = document.createElement('link')
@@ -279,11 +315,17 @@ if (home) {
     out = $('output'),
     submit = $('form .btn')
   submit.textContent = c.form.button
+  f.action = c.form.endpoint
 
   const params = new URLSearchParams(location.search)
   const ref = params.has('service')
     ? Number(params.get('service'))
-    : Object.values(c.services).findIndex((s) => document.referrer.endsWith('/' + s))
+    : Object.values(c.services).findIndex((s) => {
+        if (!document.referrer) return false
+        const source = new URL(document.referrer)
+        const target = new URL(s, location.href)
+        return source.origin === target.origin && source.pathname === target.pathname
+      })
   setupFields(f, ref, out)
   const brief = $('textarea')
   let preset = ''
@@ -315,6 +357,7 @@ if (home) {
   )
   f.onsubmit = async (e) => {
     e.preventDefault()
+    if (submit.disabled) return
     if (!f.checkValidity() || !f.elements.name.value.trim() || !f.elements.message.value.trim()) {
       const invalid = all('input,textarea', f).find(
         (x) => !x.validity.valid || (['name', 'message'].includes(x.name) && !x.value.trim()),
@@ -329,7 +372,7 @@ if (home) {
       }[invalid.name]
       return
     }
-    if (c.email.endsWith('.example')) {
+    if (/\.example$/i.test(c.email.trim())) {
       out.textContent = 'Preview only. Set a working studio email before sending.'
       return
     }
@@ -339,7 +382,7 @@ if (home) {
       const r = await fetch(c.form.endpoint, {
         method: 'POST',
         body: new FormData(f),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(30000),
       })
       if (!r.ok || (await r.json()).ok !== true) throw Error()
       f.reset()
@@ -374,7 +417,7 @@ function move() {
     a.classList.toggle(
       'active',
       home
-        ? a.hash === (active ? '#' + active.id : '') && a.pathname.endsWith('index.html')
+        ? a.hash === (active ? '#' + active.id : '') && a.pathname === new URL(c.links.Home, location.href).pathname
         : a.pathname === location.pathname,
     ),
   )
@@ -481,7 +524,7 @@ all('.folder,.team figure,.plan,.tiles a,.cases a').forEach((item, i) => {
     '<span>' +
     icon('ads') +
     text +
-    ' · Google Ads ' +
+    ' · ' + escapeHTML(serviceNames[0]) + ' ' +
     icon('analytics') +
     ' Analytics ' +
     icon('youtube') +
@@ -763,7 +806,11 @@ function setupFields(form, ref, out) {
     out.textContent = ''
   })
   form.addEventListener('reset', () => queueMicrotask(() => choose(0)))
-  choose(Number.isInteger(ref) && ref >= 0 && ref < options.length ? ref : 0)
+  const serviceOption = Number.isInteger(ref) && ref >= 0 && ref < serviceNames.length
+    ? c.form.options.indexOf(serviceNames[ref])
+    : -1
+  const defaultOption = c.form.options.indexOf(defaultLabels[ref])
+  choose(serviceOption >= 0 ? serviceOption : defaultOption >= 0 ? defaultOption : 0)
 }
 if ($('.contents')) {
   const chapters = all('.doc article'),

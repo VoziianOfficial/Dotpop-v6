@@ -1,3 +1,4 @@
+
 window.site = {
   "name": "Dotpop",
   "company": "Dotpop Studio",
@@ -18,6 +19,7 @@ window.site = {
   "form": {
     "endpoint":"contact.php",
     "subject":"New Dotpop enquiry",
+    "fromEmail":"",
     "button":"Send request",
     "options":["Google Ads","Meta Ads","Creative Lab","Partnership","General enquiry"],
     "success":"Thank you! We have successfully received your request. Our team will review your information and get back to you shortly."
