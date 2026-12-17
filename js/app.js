@@ -26,7 +26,7 @@ $('header').innerHTML = `<div class="bar">${brand}<nav id="navigation" aria-labe
     '',
   )}<div class="mobileart" aria-hidden="true"><img src="img/menu0.webp" decoding="async" alt=""><span>${c.footer}</span><img src="img/menu1.webp" decoding="async" alt=""></div></nav><a class="contact" href="${c.links.Contact}">Contact</a><button class="burger" aria-controls="navigation" aria-label="Open menu" aria-expanded="false"><i></i></button></div>`
 $('footer').innerHTML =
-  `<div>${brand}<p>${c.footer}<br>${c.address}</p><a data-email></a></div><div>${links(c.links)}</div><div>${links(c.services)}${links(c.legal)}</div><small>© ${new Date().getFullYear()} ${c.company}. ${c.disclaimer} <a href="https://www.flaticon.com/">Icons by Freepik and other authors on Flaticon</a></small>`
+  `<div>${brand}<p>${c.footer}<br>${c.address}</p><a data-email></a></div><div>${links(c.links)}</div><div>${links(c.services)}${links(c.legal)}</div><small>© ${new Date().getFullYear()} ${c.company}. ${c.disclaimer}</small>`
 all('[data-name]').forEach((x) => (x.textContent = c.name))
 all('[data-company]').forEach((x) => (x.textContent = c.company + ' · ' + c.address))
 all('[data-email]').forEach((x) => {
@@ -272,7 +272,9 @@ if ($('.switch')) {
 }
 if (home) {
   $('#contact h2').textContent = c.collaboration.title
-  $('#contact p').textContent = c.collaboration.text
+  const intro = $('#contact p')
+  intro.textContent = c.collaboration.text
+  setupTextLens(intro)
   const f = $('form'),
     out = $('output'),
     submit = $('form .btn')
@@ -610,6 +612,82 @@ if ($('.scene')) {
       orient()
     }
   }, 3400)
+}
+function setupTextLens(text) {
+  const pointer = matchMedia('(hover: hover) and (pointer: fine)'),
+    lens = document.createElement('div'),
+    glass = document.createElement('div'),
+    copy = document.createElement('div'),
+    zoom = 1.65
+  lens.className = 'text-lens'
+  lens.setAttribute('aria-hidden', 'true')
+  glass.className = 'text-lens-glass'
+  copy.className = 'text-lens-copy'
+  glass.append(copy)
+  lens.append(glass)
+  document.body.append(lens)
+  let frame = 0,
+    rect,
+    size,
+    inset,
+    x = 0,
+    y = 0
+  function hide() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    rect = null
+    lens.classList.remove('is-visible')
+  }
+  function draw() {
+    frame = 0
+    const left = Math.max(8, Math.min(x - size / 2, innerWidth - size - 28)),
+      top = Math.max(8, Math.min(y - size / 2, innerHeight - size - 28))
+    lens.style.translate = `${left}px ${top}px`
+    copy.style.transform = `translate(${x - left - inset - (x - rect.left) * zoom}px, ${y - top - inset - (y - rect.top) * zoom}px) scale(${zoom})`
+    lens.classList.add('is-visible')
+  }
+  function move(event) {
+    if (!pointer.matches || event.pointerType === 'touch' || event.buttons) {
+      hide()
+      return
+    }
+    x = event.clientX
+    y = event.clientY
+    if (!rect) {
+      const style = getComputedStyle(text)
+      rect = text.getBoundingClientRect()
+      size = lens.offsetWidth
+      inset = glass.offsetLeft
+      copy.textContent = text.textContent
+      copy.style.width = rect.width + 'px'
+      copy.style.font = style.font
+      copy.style.letterSpacing = style.letterSpacing
+      copy.style.wordSpacing = style.wordSpacing
+      copy.style.textAlign = style.textAlign
+      copy.style.color = style.color
+    }
+    if (!frame) frame = requestAnimationFrame(draw)
+  }
+  function updatePointer() {
+    text.classList.toggle('magnify-text', pointer.matches)
+    hide()
+  }
+  updatePointer()
+  pointer.addEventListener('change', updatePointer)
+  text.addEventListener('pointerenter', move)
+  text.addEventListener('pointermove', move)
+  text.addEventListener('pointerleave', hide)
+  text.addEventListener('pointercancel', hide)
+  text.addEventListener('pointerdown', hide)
+  window.addEventListener('scroll', hide, { passive: true })
+  window.addEventListener('resize', hide)
+  window.addEventListener('blur', hide)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hide()
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide()
+  })
 }
 function activate(button, change) {
   button.addEventListener('pointerenter', (e) => {

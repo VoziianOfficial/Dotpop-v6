@@ -2257,6 +2257,64 @@ details[open]:not(.closing) {
 #contact p {
   line-height: 1.65;
 }
+#contact .magnify-text {
+  cursor: none;
+}
+#contact .magnify-text:hover {
+  transform: none;
+}
+.text-lens {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  width: 184px;
+  height: 184px;
+  padding: 6px;
+  border-radius: 50%;
+  background: conic-gradient(from -45deg, #4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75%);
+  box-shadow:
+    0 10px 28px #20212426,
+    0 0 0 2px white;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.9;
+  transition: opacity 0.15s ease, scale 0.2s ease;
+}
+.text-lens.is-visible {
+  opacity: 1;
+  scale: 1;
+}
+.text-lens:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 77%;
+  top: 77%;
+  width: 62px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 9px;
+  background: #4285f4;
+  box-shadow: 0 4px 8px #20212426;
+  transform: rotate(45deg);
+  transform-origin: 8px 8px;
+}
+.text-lens-glass {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 10px #4285f41a;
+}
+.text-lens-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
 form {
   width: 100%;
   background: #ffdc54;
