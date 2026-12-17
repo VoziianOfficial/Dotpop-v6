@@ -358,7 +358,7 @@ const watch = new IntersectionObserver((entries) =>
     }
   }),
 )
-all('section,.doc article').forEach((s) => watch.observe(s))
+all('section,.doc article,.bubbles').forEach((s) => watch.observe(s))
 const photos = all('.photo'),
   sections = all('section[id]'),
   navItems = all('nav a')

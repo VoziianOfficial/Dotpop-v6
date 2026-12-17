@@ -945,7 +945,6 @@ aside button {
   animation-delay: 0.2s;
 }
 .in .grid > .folder {
-  /* Keep the folder cutout throughout the entrance animation. */
   animation-name: folder-rise;
 }
 @keyframes rise {
@@ -1717,6 +1716,7 @@ form,
 .skills .tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
   gap: 20px;
   text-align: left;
 }
@@ -1729,6 +1729,13 @@ form,
   display: flex;
   flex-direction: column;
   align-items: start;
+}
+.tiles a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding: 20px 20px 36px;
 }
 .tiles a:nth-child(2),
 .cases a:nth-child(2) {
@@ -1749,6 +1756,12 @@ form,
   transition: 0.4s;
   filter: drop-shadow(2px 4px 0 #0002);
 }
+.tiles a > img {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  width: 44px;
+}
 .tiles a:hover > img,
 .cases a:hover > img,
 .footart img:hover {
@@ -1756,11 +1769,21 @@ form,
   scale: 1.14;
 }
 .tiles h3 {
+  grid-column: 1;
+  grid-row: 1;
   font-size: clamp(23px, 2.1vw, 33px);
-  margin-bottom: 0;
+  margin: 0;
+}
+.tiles p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
 }
 .tiles b {
-  margin-top: auto;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: start;
+  margin-top: 0;
   border-bottom: 2px solid;
 }
 .tiles b:after {
@@ -1882,7 +1905,13 @@ form,
   width: 100%;
   animation: bob 5s infinite;
 }
+.bubbles.in > img {
+  animation:
+    studio-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards,
+    bob 5s 0.7s infinite;
+}
 .bubbles button {
+  --bubble-x: -20px;
   padding: 18px 20px;
   font: bold clamp(16px, 1.5vw, 22px) / 1.2 Space;
   background: #dce7ff;
@@ -1892,8 +1921,32 @@ form,
   rotate: -4deg;
 }
 .bubbles button:nth-child(odd) {
+  --bubble-x: 20px;
+  --bubble-side: 1;
   rotate: 5deg;
   background: #ffdef0;
+}
+.bubbles button:nth-child(n + 4) {
+  --bubble-row: 1;
+}
+.bubbles button:nth-child(n + 6) {
+  --bubble-row: 2;
+}
+.bubbles.in button {
+  animation: bubble-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  animation-delay: calc(100ms + var(--bubble-row, 0) * 160ms + var(--bubble-side, 0) * 80ms);
+}
+@keyframes studio-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94) rotate(-2deg);
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--bubble-x), 10px) scale(0.92);
+  }
 }
 .bubbles button:hover,
 .bubbles button[aria-pressed='true'] {
@@ -2634,10 +2687,10 @@ footer > div:not(:first-child) a {
     grid-template-columns: 1fr;
   }
   .tiles a {
-    padding: 18px 22px 40px;
+    padding: 18px 20px 36px;
   }
   .tiles a > img {
-    width: 45px;
+    width: 40px;
   }
   .switch button {
     padding: 9px 5px;
@@ -3059,6 +3112,8 @@ details p:after {
 }
 .plan {
   padding: 26px 8% 49px;
+  align-items: center;
+  text-align: center;
   border-radius: 14px;
   box-shadow: 5px 6px var(--ink);
 }
@@ -3093,14 +3148,19 @@ details p:after {
   margin: 4px 0 0;
 }
 .plan ul {
+  display: grid;
+  grid-template-columns: fit-content(100%);
+  justify-content: center;
+  row-gap: 8px;
   width: 100%;
+  text-align: left;
   border-top: 2px dashed;
-  padding: 12px 0 0;
+  padding: 20px 0 8px;
   margin: 14px 0 18px;
 }
 .plan li {
   align-items: baseline;
-  margin: 8px 0;
+  margin: 0;
   font-size: clamp(15px, 1.2vw, 18px);
 }
 .plan li:before {
