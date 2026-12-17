@@ -188,25 +188,87 @@ all('.slider').forEach((box) => {
   }, 3500)
 })
 if ($('.switch')) {
-  const buttons = all('.switch button')
+  const buttons = all('.switch button'),
+    plot = $('.plot')
+  let frame = 0,
+    visible = false,
+    values = [],
+    bars = [],
+    labels = [],
+    unit = '',
+    formatter
+  function draw(progress) {
+    values.forEach((value, i) => {
+      bars[i].style.transform = `scaleX(${progress})`
+      const number = formatter.format(value * progress)
+      labels[i].textContent = unit === '$' ? unit + number : number + unit
+    })
+  }
+  function animate() {
+    cancelAnimationFrame(frame)
+    if (reduced.matches) {
+      draw(1)
+      plot.setAttribute('aria-busy', 'false')
+      return
+    }
+    draw(0)
+    plot.setAttribute('aria-busy', 'true')
+    const start = performance.now()
+    function tick(now) {
+      const progress = Math.min(1, (now - start) / 1200)
+      draw(1 - (1 - progress) ** 3)
+      if (progress < 1) frame = requestAnimationFrame(tick)
+      else {
+        frame = 0
+        plot.setAttribute('aria-busy', 'false')
+      }
+    }
+    frame = requestAnimationFrame(tick)
+  }
   function compare(i) {
     if (buttons[i].getAttribute('aria-pressed') === 'true') return
+    cancelAnimationFrame(frame)
+    plot.setAttribute('aria-busy', 'true')
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === i))
-    const { before, after, unit, note } = buttons[i].dataset
-    const values = [Number(before), Number(after)]
-    $('.plot').innerHTML =
+    const { before, after, note } = buttons[i].dataset
+    unit = buttons[i].dataset.unit
+    values = [Number(before), Number(after)]
+    const decimals = Math.max(...[before, after].map((value) => (value.split('.')[1] || '').length))
+    formatter = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
+    plot.innerHTML =
       values
         .map(
           (v, j) =>
-            `<div><b>${j ? 'After' : 'Before'}</b><span><u style="width:${(100 * v) / Math.max(...values)}%"></u></span><strong>${unit === '$' ? unit + v : v.toLocaleString('en-US') + unit}</strong></div>`,
+            `<div><b>${j ? 'After' : 'Before'}</b><span aria-hidden="true"><u style="width:${(100 * v) / Math.max(...values)}%"></u></span><strong></strong></div>`,
         )
         .join('') +
       '<em>' +
       note +
       '</em>'
+    bars = all('u', plot)
+    labels = all('strong', plot)
+    draw(1)
+    plot.setAttribute('aria-busy', 'false')
+    if (visible) animate()
   }
   buttons.forEach((b, j) => activate(b, () => compare(j)))
   compare(0)
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      visible = true
+      animate()
+      observer.disconnect()
+    },
+    { threshold: 0.25 },
+  )
+  observer.observe(plot)
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) animate()
+  })
 }
 if (home) {
   $('#contact h2').textContent = c.collaboration.title

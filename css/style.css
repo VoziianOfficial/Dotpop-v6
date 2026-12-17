@@ -944,6 +944,10 @@ aside button {
 .in .grid > :nth-child(3) {
   animation-delay: 0.2s;
 }
+.in .grid > .folder {
+  /* Keep the folder cutout throughout the entrance animation. */
+  animation-name: folder-rise;
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -952,6 +956,12 @@ aside button {
   }
   to {
     clip-path: inset(-25%);
+  }
+}
+@keyframes folder-rise {
+  from {
+    opacity: 0;
+    transform: translateY(27px);
   }
 }
 @keyframes roll {
@@ -1843,8 +1853,11 @@ form,
   height: 35px;
   background: #ff7fb3;
   transform-origin: left;
-  animation: grow 0.6s;
-  transition: 0.3s;
+  transition: scale 0.3s;
+}
+.plot strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .plot div:hover u {
   scale: 1 1.17;
@@ -3034,7 +3047,6 @@ details p:after {
 .plot u {
   height: 25px;
   border-radius: 5px;
-  animation-duration: 0.36s;
 }
 .plot em {
   font-size: 24px;
